@@ -26,24 +26,29 @@ from mcp import StdioServerParameters
 folder = Path(__file__).parent.joinpath("files").resolve()
 folder.mkdir(exist_ok=True)
 
+filesystem_server_command = "cmd.exe" if os.name == "nt" else "npx"
+filesystem_server_args = (
+    ["/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", str(folder)]
+    if os.name == "nt"
+    else ["-y", "@modelcontextprotocol/server-filesystem", str(folder)]
+)
 
 root_agent = Agent(
     name="filesystem_agent",
     model="gemini-3.5-flash",
-    instruction=f""" help user manage files in 
- {folder}. Use absolute paths.
+    instruction=f"""You are a filesystem assistant for {folder}.
+For file creation or edits, use the filesystem tools, including write_file.
+Only access paths inside this directory, using absolute paths. Confirm a change
+only after the tool succeeds. Ask for clarification if the requested file or
+its contents are not clear.
 """,
     tools=[
         # Read files from the local machine.
         McpToolset(
             connection_params=StdioConnectionParams(
                 server_params=StdioServerParameters(
-                    command="npx",
-                    args=[
-                        "-y",
-                        "@modelcontextprotocol/server-filesystem",
-                        str(folder),
-                    ],
+                    command=filesystem_server_command,
+                    args=filesystem_server_args,
                 )
             )
         )
