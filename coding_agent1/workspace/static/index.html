@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        h1 {
+            color: #333;
+        }
+        form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 8px;
+            font-size: 16px;
+        }
+        button {
+            padding: 8px 16px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        .todo-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+        .delete-btn {
+            background-color: #ff4d4d;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Todo List</h1>
+    <form id="todo-form">
+        <input type="text" id="todo-input" placeholder="Enter todo title..." required>
+        <button type="submit">Add Todo</button>
+    </form>
+    <ul id="todo-list"></ul>
+
+    <script>
+        const form = document.getElementById('todo-form');
+        const input = document.getElementById('todo-input');
+        const list = document.getElementById('todo-list');
+
+        async function fetchTodos() {
+            const res = await fetch('/todos');
+            const todos = await res.json();
+            renderTodos(todos);
+        }
+
+        function renderTodos(todos) {
+            list.innerHTML = '';
+            todos.forEach(todo => {
+                const li = document.createElement('li');
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'todo-content';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = todo.completed;
+                checkbox.addEventListener('change', () => toggleTodo(todo.id));
+
+                const span = document.createElement('span');
+                span.textContent = todo.title;
+                if (todo.completed) {
+                    span.classList.add('completed');
+                }
+
+                contentDiv.appendChild(checkbox);
+                contentDiv.appendChild(span);
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.addEventListener('click', () => deleteTodo(todo.id));
+
+                li.appendChild(contentDiv);
+                li.appendChild(deleteBtn);
+                list.appendChild(li);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = input.value.trim();
+            if (!title) return;
+
+            const res = await fetch('/todos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title })
+            });
+
+            if (res.ok) {
+                input.value = '';
+                fetchTodos();
+            }
+        });
+
+        async function toggleTodo(id) {
+            const res = await fetch(`/todos/${id}/toggle`, {
+                method: 'PATCH'
+            });
+            if (res.ok) {
+                fetchTodos();
+            }
+        }
+
+        async function deleteTodo(id) {
+            const res = await fetch(`/todos/${id}`, {
+                method: 'DELETE'
+            });
+            if (res.ok) {
+                fetchTodos();
+            }
+        }
+
+        fetchTodos();
+    </script>
+</body>
+</html>
